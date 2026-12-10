@@ -78,9 +78,9 @@
   border-radius: 999px;
   padding: 3px 12px;
   margin-bottom: 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-weight: 700;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: #d8f5d8;
 }
 
@@ -120,10 +120,11 @@
 
 /* 5. Role Line with Blinking Cursor */
 .sign .role-line {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--fs-m);
   font-weight: 700;
   color: var(--sign-text);
+  text-shadow: 2px 2px 0 var(--wood-dark);
   min-height: 28px;
   height: auto;
   line-height: 1.4;
@@ -151,13 +152,13 @@
 /* 6. Summary Paragraphs */
 .sign .summary,
 .sign p.summary {
-  font-family: var(--font-body);
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   line-height: 1.6;
   color: #fff4d6 !important;
   margin-bottom: 16px;
-  font-weight: 400;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  font-weight: 500;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .sign .summary p,
@@ -186,9 +187,9 @@
   color: #ffd666;
   border: 1.5px solid #8f5f25;
   box-shadow: 2px 2px 0 #120902;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12px;
   padding: 4px 10px;
   letter-spacing: 0.02em;
   transition: transform var(--t-fast), border-color var(--t-fast), color var(--t-fast);
@@ -240,9 +241,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 13px;
   padding: 8px 16px;
   background-color: #fff4d6;
   color: var(--ink);
@@ -283,21 +284,56 @@
     top: auto !important;
     left: auto !important;
     width: calc(100% - 24px) !important;
-    margin: 32px auto 10px auto !important;
+    margin: 62px auto 10px auto !important;
     padding: 14px 16px !important;
     box-sizing: border-box !important;
   }
 
   .chain-left,
   .chain-right {
-    top: -26px !important;
-    height: 26px !important;
+    top: -62px !important;
+    height: 62px !important;
     width: 14px !important;
     background-size: 14px auto !important;
   }
 
+  .chain-left {
+    left: 26px !important;
+  }
+
+  .chain-right {
+    right: 74px !important;
+  }
+
+  .sign .status-pill {
+    font-size: 11px !important;
+    margin-bottom: 10px !important;
+  }
+
   .sign h1.name {
     font-size: 28px !important;
+  }
+
+  .sign .role-line {
+    font-size: 15px !important;
+    min-height: 24px !important;
+  }
+
+  .sign .summary,
+  .sign p.summary {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    margin-bottom: 12px !important;
+  }
+
+  .sign .tech-stack-row {
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .sign .tech-badge {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
   }
 
   .sign .chips-row {
@@ -315,8 +351,8 @@
 
   .sign .btn-sign {
     flex: 1 1 auto !important;
-    min-height: 44px !important;
-    font-size: 13px !important;
+    min-height: 40px !important;
+    font-size: 12px !important;
     padding: 8px 10px !important;
   }
 }

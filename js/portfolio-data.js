@@ -14,8 +14,8 @@ export const PROFILE = {
   techStack: [
     "Go",
     "Python",
-    "TypeScript",
-    "Kafka",
+    "JS",
+    "GitHub",
     "FastAPI",
     "PostgreSQL",
     "Docker",

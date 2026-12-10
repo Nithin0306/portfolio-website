@@ -411,7 +411,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 435px; /* Raised above moved question blocks */
+  bottom: 374px; /* Centered cleanly above the 268px question blocks, clear of the hanging sign */
   text-align: center;
   font-family: var(--font-pixel);
   font-size: var(--fs-xs);
@@ -435,7 +435,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 310px; /* Raised to give ample breathing room above the taller brick floor */
+  bottom: 268px; /* Balanced below the hanging sign and above Mario + floor */
   display: flex;
   justify-content: center;
   gap: clamp(18px, 4.2vw, 52px);
@@ -727,9 +727,9 @@
    ========================================================================== */
 @media (max-width: 720px) {
   .scene {
-    height: auto !important;
-    min-height: 100svh !important;
-    max-height: none !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     display: flex !important;
@@ -739,11 +739,13 @@
   .layer.over {
     position: relative !important;
     inset: auto !important;
-    min-height: 100svh !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 100% !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    padding-bottom: 0 !important;
+    padding-bottom: 132px !important; /* Leaves dedicated ground strip for hero & bush above 72px fixed floor */
     overflow-x: hidden !important;
   }
 
@@ -796,11 +798,11 @@
   /* 2. Responsive Glowing Retro Sun at top-right */
   .sun {
     position: absolute !important;
-    top: 14px !important;
-    right: 18px !important;
+    top: 12px !important;
+    right: 14px !important;
     left: auto !important;
-    width: 48px !important;
-    height: 48px !important;
+    width: 44px !important;
+    height: 44px !important;
     z-index: 10 !important;
     pointer-events: auto !important;
     cursor: pointer !important;
@@ -812,8 +814,8 @@
   }
   .sun i {
     display: block !important;
-    width: 30px !important;
-    height: 30px !important;
+    width: 26px !important;
+    height: 26px !important;
     border: 3px solid #ffffff !important;
     border-radius: 2px !important;
     animation: sunInnerGlow 3.6s ease-in-out infinite !important;
@@ -848,42 +850,10 @@
     max-width: 75px !important;
   }
 
-  /* 4. Hanging Wooden Sign with top clearance */
+  /* 4. Hanging Wooden Sign spacing handled in sign.css (kept aligned here) */
   #world .sign,
   .sign {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    width: calc(100% - 24px) !important;
     max-width: 440px !important;
-    margin: 78px auto 10px auto !important;
-    padding: 14px 16px !important;
-    box-sizing: border-box !important;
-    z-index: 3 !important;
-  }
-  .sign .chain-left,
-  .sign .chain-right {
-    top: -62px !important;
-    height: 62px !important;
-  }
-  .sign h1.name {
-    font-size: 28px !important;
-  }
-  .sign .chips-row {
-    gap: 6px !important;
-  }
-  .sign .chip {
-    font-size: 11px !important;
-    padding: 3px 8px !important;
-  }
-  .sign .buttons-row {
-    gap: 8px !important;
-  }
-  .sign .btn-sign {
-    flex: 1 1 auto !important;
-    min-height: 44px !important;
-    font-size: 11px !important;
-    padding: 8px 10px !important;
   }
 
   /* 2. Hint sits under the sign */
@@ -892,7 +862,7 @@
     bottom: auto !important;
     left: auto !important;
     right: auto !important;
-    margin: 6px 0 24px 0 !important;
+    margin: 2px 0 12px 0 !important;
     font-size: 10px !important;
     padding: 0 12px !important;
     text-align: center !important;
@@ -903,9 +873,9 @@
   .blocks-container {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
-    gap: 12px !important;
+    gap: 8px 12px !important;
     width: min(340px, calc(100% - 28px)) !important;
-    margin: 0 auto 28px auto !important;
+    margin: 0 auto 8px auto !important;
     position: relative !important;
     z-index: 4 !important;
   }
@@ -922,7 +892,12 @@
     justify-content: center !important;
     min-height: 60px !important;
     min-width: 48px !important;
-    padding: 6px 4px !important;
+    padding: 4px !important;
+  }
+
+  .block img {
+    width: 48px !important;
+    height: 48px !important;
   }
 
   .flag-btn {
@@ -935,7 +910,7 @@
     justify-content: center !important;
     min-height: 60px !important;
     min-width: 48px !important;
-    padding: 6px 4px !important;
+    padding: 4px !important;
   }
 
   .flag-btn .flag-pole {
@@ -948,33 +923,50 @@
     height: 40px !important;
   }
 
-  /* Castle & Hills hidden on phone */
+  /* Castle, Hills & 2nd Bush hidden on phone; 1st Bush sits cleanly on the right */
   .castle,
-  .hill {
+  .hill,
+  .scenery-bush.b2 {
     display: none !important;
   }
 
-  /* 4. Mario on phone: stands on the left in the same place and performs continuous actions/poses */
+  .scenery-bush.b1 {
+    left: auto !important;
+    right: 16px !important;
+    bottom: 72px !important;
+    width: 112px !important;
+    z-index: 3 !important;
+  }
+
+  /* 4. Mario on phone: stands cleanly on the left brick ground below the blocks */
   .hero {
     display: block !important;
     position: absolute !important;
-    bottom: 124px !important;
-    left: clamp(14px, 4.5vw, 26px) !important;
-    width: 48px !important;
-    height: 58px !important;
+    bottom: 72px !important;
+    left: clamp(16px, 5vw, 28px) !important;
+    width: 44px !important;
+    height: 52px !important;
     z-index: 12 !important;
     transition: none !important;
     pointer-events: auto !important;
     cursor: pointer !important;
   }
 
-  /* 5. Floor sticky at bottom */
+  .night-campfire {
+    bottom: 72px !important;
+    left: calc(clamp(16px, 5vw, 28px) + 56px) !important;
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  /* 5. Floor fixed at bottom of mobile viewport */
   .floor {
-    position: sticky !important;
+    position: fixed !important;
     bottom: 0 !important;
-    margin-top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
     width: 100% !important;
-    z-index: 10 !important;
+    z-index: 60 !important;
   }
 
   .prompt input {
@@ -1129,7 +1121,7 @@
 .night-campfire {
   position: absolute;
   bottom: 124px;
-  left: calc(34% + 56px);
+  left: calc(6% + 66px);
   width: 32px;
   height: 32px;
   z-index: 3;

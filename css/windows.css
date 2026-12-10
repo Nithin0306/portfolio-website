@@ -910,7 +910,9 @@
 
 @media (max-width: 768px) {
   .windows-container {
-    bottom: 124px !important;
+    position: fixed !important;
+    inset: 0 0 124px 0 !important;
+    z-index: 70 !important;
   }
 
   .retro-window {
@@ -1021,7 +1023,6 @@
     padding: 0 8px;
   }
 }
-
 
 /* ==========================================================================
    AWARDS WINDOW
@@ -1460,12 +1461,12 @@
 
 @media (max-width: 540px) {
   .resume-node span {
-    font-size: 7px !important;
-    padding: 1px 3px !important;
+    font-size: 9.5px !important;
+    padding: 2px 4px !important;
   }
   .resume-here-tag {
-    font-size: 7px !important;
-    padding: 1px 3px !important;
+    font-size: 9px !important;
+    padding: 2px 4px !important;
   }
   .resume-coin-marker {
     display: none;
@@ -2098,4 +2099,73 @@ a.contact-link-val:hover { color: #004499; }
   font-size: 8px;
   color: var(--muted);
   font-weight: 700;
+}
+
+/* ==========================================================================
+   MOBILE FLOOR, WINDOWS & POPUP OVERRIDES (placed last to win cascade)
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  .windows-container {
+    position: fixed !important;
+    inset: 0 0 72px 0 !important;
+    z-index: 70 !important;
+  }
+
+  .floor {
+    height: 72px !important;
+  }
+
+  .floor .strip {
+    height: 24px !important;
+  }
+
+  .floor .taskbar {
+    height: 48px !important;
+    padding: 0 8px !important;
+    gap: 8px !important;
+  }
+
+  .taskbar-start {
+    height: 34px !important;
+    font-size: 9px !important;
+    padding: 0 10px !important;
+  }
+
+  .tray-item {
+    height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 8.5px !important;
+  }
+
+  .start-menu {
+    position: fixed !important;
+    bottom: 72px !important;
+    width: min(260px, calc(100vw - 24px)) !important;
+    z-index: 100 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .window-footer {
+    padding: 0 10px !important;
+  }
+
+  .window-footer-path {
+    display: none !important;
+  }
+
+  .window-footer-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .elsewhere-row {
+    flex-wrap: wrap !important;
+    gap: 4px 10px !important;
+  }
+
+  .elsewhere-label {
+    width: 100% !important;
+  }
 }
