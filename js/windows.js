@@ -1,6 +1,7 @@
 // Retro OS Window Manager: manages draggable, stackable windows over the Mario surface world
 
 import { sprite } from "./sprites.js?v=33";
+import { PROFILE, loadProfile } from "./portfolio-data.js?v=33";
 import { seen, updateScore, syncBlockSprites, startHeroIdleCycle, stopHeroIdleCycle } from "./world.js?v=33";
 import { playBump, playPickup, playWarp, isSoundEnabled, toggleSound, updateSoundButton } from "./audio.js?v=33";
 
@@ -21,6 +22,7 @@ let topZIndex = 100;
 let containerEl = null;
 let taskbarTabsEl = null;
 let startMenuEl = null;
+let questMenuEl = null;
 
 export function initWindows() {
   containerEl = document.getElementById("windowsContainer");
@@ -34,6 +36,7 @@ export function initWindows() {
 
   taskbarTabsEl = document.getElementById("taskbarTabs");
   startMenuEl = document.getElementById("startMenu");
+  questMenuEl = document.getElementById("questMenu");
 
   // Restore saved Theme (Day / Night)
   try {
@@ -51,6 +54,7 @@ export function initWindows() {
 
     startBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeQuestMenu();
       toggleStartMenu();
     });
   }
@@ -73,10 +77,46 @@ export function initWindows() {
     });
   }
 
-  // Close Start Menu on click outside
+  // Wire Quest Progress (Achievements) Tray Button & Menu
+  const trayAchievements = document.getElementById("trayAchievements");
+  if (trayAchievements && questMenuEl) {
+    trayAchievements.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeStartMenu();
+      toggleQuestMenu();
+    });
+
+    questMenuEl.addEventListener("click", (e) => {
+      const item = e.target.closest(".start-item");
+      if (!item) return;
+      const target = item.dataset.action;
+      if (target && SECTION_CONFIG[target]) {
+        openWindow(target);
+      }
+      closeQuestMenu();
+    });
+  }
+
+  // Track where pointerdown begins so drags/selections releasing outside a window don't minimize it
+  let pointerDownOutsideWindow = false;
+  let popupWasOpenOnPointerDown = false;
+
+  document.addEventListener("pointerdown", (e) => {
+    popupWasOpenOnPointerDown =
+      Boolean(startMenuEl && !startMenuEl.hidden) ||
+      Boolean(questMenuEl && !questMenuEl.hidden);
+    pointerDownOutsideWindow = !e.target.closest(
+      ".retro-window, .floor, #startMenu, #questMenu, .btn-sign, .chip"
+    );
+  });
+
+  // Close menus on click outside, handle internal links, and minimize active window on outside click
   document.addEventListener("click", (e) => {
     if (startMenuEl && !startMenuEl.hidden && !e.target.closest("#startMenu") && !e.target.closest("#taskbarStart")) {
       closeStartMenu();
+    }
+    if (questMenuEl && !questMenuEl.hidden && !e.target.closest("#questMenu") && !e.target.closest("#trayAchievements")) {
+      closeQuestMenu();
     }
 
     // Wire internal links inside windows (e.g. btn-retro pointing to #/projects)
@@ -88,7 +128,20 @@ export function initWindows() {
         e.preventDefault();
         openWindow(id);
       }
+      return;
     }
+
+    // Click outside open window minimizes the active window (unless dismissing a popup menu)
+    if (
+      pointerDownOutsideWindow &&
+      !popupWasOpenOnPointerDown &&
+      !e.target.closest(".retro-window, .floor, #startMenu, #questMenu, .btn-sign, .chip")
+    ) {
+      const topId = getTopVisibleWindowId();
+      if (topId) minimizeWindow(topId);
+    }
+    pointerDownOutsideWindow = false;
+    popupWasOpenOnPointerDown = false;
   });
 
   // Wire Tray buttons
@@ -99,6 +152,7 @@ export function initWindows() {
       updateSfxUi();
     });
   }
+  updateSfxUi();
 
   // Wire Sun/Moon click to toggle Day/Night mode
   const sunBtn = document.getElementById("sunToggle") || document.querySelector(".sun");
@@ -116,9 +170,19 @@ export function initWindows() {
     });
   }
 
-  // Esc key closes top window
+  // Esc key closes open popup menus first, then top visible window
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (startMenuEl && !startMenuEl.hidden) {
+        closeStartMenu();
+        if (startBtn) startBtn.focus();
+        return;
+      }
+      if (questMenuEl && !questMenuEl.hidden) {
+        closeQuestMenu();
+        if (trayAchievements) trayAchievements.focus();
+        return;
+      }
       closeTopWindow();
     }
   });
@@ -127,7 +191,10 @@ export function initWindows() {
 function updateSfxUi() {
   const enabled = isSoundEnabled();
   const traySfx = document.getElementById("traySfx");
-  if (traySfx) traySfx.textContent = enabled ? "SFX: ON" : "SFX: OFF";
+  if (traySfx) {
+    traySfx.textContent = enabled ? "SFX: ON" : "SFX: OFF";
+    traySfx.setAttribute("aria-pressed", String(enabled));
+  }
   const startSfxLabel = document.getElementById("startSfxLabel");
   if (startSfxLabel) startSfxLabel.textContent = enabled ? "SFX: On" : "SFX: Off";
   updateSoundButton();
@@ -167,14 +234,58 @@ function toggleStartMenu() {
   const isHidden = startMenuEl.hidden;
   startMenuEl.hidden = !isHidden;
   const startBtn = document.getElementById("taskbarStart");
-  if (startBtn) startBtn.classList.toggle("is-open", isHidden);
+  if (startBtn) {
+    startBtn.classList.toggle("is-open", isHidden);
+    startBtn.setAttribute("aria-expanded", String(isHidden));
+  }
 }
 
 function closeStartMenu() {
   if (!startMenuEl) return;
   startMenuEl.hidden = true;
   const startBtn = document.getElementById("taskbarStart");
-  if (startBtn) startBtn.classList.remove("is-open");
+  if (startBtn) {
+    startBtn.classList.remove("is-open");
+    startBtn.setAttribute("aria-expanded", "false");
+  }
+}
+
+function renderQuestMenu() {
+  const itemsEl = document.getElementById("questMenuItems");
+  const scoreLabel = document.getElementById("questScoreLabel");
+  if (!itemsEl) return;
+
+  if (scoreLabel) scoreLabel.textContent = `${seen.size}/6`;
+
+  itemsEl.innerHTML = SECTIONS_ORDER
+    .map((id) => {
+      const cfg = SECTION_CONFIG[id];
+      const done = seen.has(id);
+      return `<button type="button" class="start-item" data-action="${id}">${done ? "[✓]" : "[ ]"} ${cfg.title}</button>`;
+    })
+    .join("");
+}
+
+function toggleQuestMenu() {
+  if (!questMenuEl) return;
+  const willOpen = questMenuEl.hidden;
+  if (willOpen) renderQuestMenu();
+  questMenuEl.hidden = !willOpen;
+  const trayBtn = document.getElementById("trayAchievements");
+  if (trayBtn) {
+    trayBtn.classList.toggle("is-open", willOpen);
+    trayBtn.setAttribute("aria-expanded", String(willOpen));
+  }
+}
+
+function closeQuestMenu() {
+  if (!questMenuEl) return;
+  questMenuEl.hidden = true;
+  const trayBtn = document.getElementById("trayAchievements");
+  if (trayBtn) {
+    trayBtn.classList.remove("is-open");
+    trayBtn.setAttribute("aria-expanded", "false");
+  }
 }
 
 export async function openWindow(id, originRect = null) {
@@ -206,11 +317,15 @@ export async function openWindow(id, originRect = null) {
     minimizeWindow(openNonMin[0]);
   }
 
-  // Fetch page content
+  // Fetch page content (and ensure portfolio.json is hydrated for projects)
   let html = pageCache.get(id);
+  const profileTask = id === "projects" ? loadProfile() : Promise.resolve();
   if (!html) {
     try {
-      const res = await fetch(`pages/${id}.html?v=32`);
+      const [res] = await Promise.all([
+        fetch(`pages/${id}.html?v=33`),
+        profileTask
+      ]);
       if (res.ok) {
         html = await res.text();
         pageCache.set(id, html);
@@ -220,6 +335,17 @@ export async function openWindow(id, originRect = null) {
     } catch {
       html = `<div style="padding: 20px;"><h3>Section loaded</h3><p>Content is loading...</p></div>`;
     }
+  } else {
+    await profileTask;
+  }
+
+  if (openWindows.has(id)) {
+    const existing = openWindows.get(id);
+    if (existing.classList.contains("is-minimized")) {
+      existing.classList.remove("is-minimized");
+    }
+    focusWindow(id);
+    return;
   }
 
   const cfg = SECTION_CONFIG[id];
@@ -357,8 +483,10 @@ export async function openWindow(id, originRect = null) {
   // Add Taskbar Tab
   addTaskbarTab(id, cfg, iconSrc);
 
-  // Focus
+  // Focus window and move keyboard focus into its content area
   focusWindow(id);
+  const contentEl = win.querySelector(".window-content");
+  if (contentEl) contentEl.focus({ preventScroll: true });
 
   // If projects, initialize master-detail interactivity
   if (id === "projects") {
@@ -485,7 +613,7 @@ function initResumeTabs(win) {
     {
       id: "amrita",
       title: "Amrita Vishwa Vidyapeetham",
-      meta: "B.Tech Computer Science and Engineering · Aug 2024 – May 2028 · CGPA 8.85 / 10",
+      meta: "B.Tech Computer Science and Engineering · Aug 2024 – May 2028",
       bullets: [
         "Coimbatore, Tamil Nadu",
         "Key Coursework: Data Structures & Algorithms, Object-Oriented Programming, Operating Systems, Database Management Systems, Computer Networks, Distributed Systems."
@@ -565,20 +693,21 @@ function initResumeTabs(win) {
       (s, i) => `<button type="button" class="resume-slot" data-s="${i}" aria-label="${s[1]}">${s[0]}</button>`
     ).join("");
 
-    invContainer.addEventListener("mouseover", (e) => {
-      const slot = e.target.closest(".resume-slot");
-      if (slot && tipEl) {
-        const item = SKILLS[+slot.dataset.s];
-        if (item) tipEl.textContent = `${item[1]} · ${item[2]}`;
-      }
-    });
+    const showSkillTip = (target) => {
+      const slot = target.closest(".resume-slot");
+      if (!slot || !tipEl) return;
+      const item = SKILLS[+slot.dataset.s];
+      if (item) tipEl.textContent = `${item[1]} · ${item[2]}`;
+    };
+
+    invContainer.addEventListener("mouseover", (e) => showSkillTip(e.target));
+    invContainer.addEventListener("focusin", (e) => showSkillTip(e.target));
 
     invContainer.addEventListener("click", (e) => {
       const slot = e.target.closest(".resume-slot");
       if (slot) {
         playPickup();
-        const item = SKILLS[+slot.dataset.s];
-        if (item && tipEl) tipEl.textContent = `${item[1]} · ${item[2]}`;
+        showSkillTip(slot);
         invContainer.querySelectorAll(".resume-slot").forEach((s) => s.classList.toggle("on", s === slot));
       }
     });
@@ -636,28 +765,47 @@ function initContactConsole(win) {
     msgInput.addEventListener("input", syncMailto);
   }
 
-  if (copyMsgBtn && msgInput) {
-    copyMsgBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(msgInput.value).then(() => {
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    document.body.appendChild(helper);
+    helper.select();
+    const ok = document.execCommand("copy");
+    helper.remove();
+    if (!ok) throw new Error("Copy failed");
+  }
+
+  function wireCopyButton(btn, getText, successLabel, failLabel) {
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const orig = btn.textContent;
+      copyText(getText()).then(() => {
         playPickup();
-        const orig = copyMsgBtn.textContent;
-        copyMsgBtn.textContent = "✓ Copied!";
-        setTimeout(() => { copyMsgBtn.textContent = orig; }, 2000);
+        btn.textContent = successLabel;
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }).catch(() => {
+        btn.textContent = failLabel;
+        setTimeout(() => { btn.textContent = orig; }, 2000);
       });
     });
   }
 
-  if (copyEmailBtn) {
-    copyEmailBtn.addEventListener("click", () => {
-      const email = copyEmailBtn.dataset.email || "nithin.p.m2006@gmail.com";
-      navigator.clipboard.writeText(email).then(() => {
-        playPickup();
-        const orig = copyEmailBtn.textContent;
-        copyEmailBtn.textContent = "✓ copied!";
-        setTimeout(() => { copyEmailBtn.textContent = orig; }, 2000);
-      });
-    });
+  if (copyMsgBtn && msgInput) {
+    wireCopyButton(copyMsgBtn, () => msgInput.value, "✓ Copied!", "Copy manually");
   }
+  wireCopyButton(
+    copyEmailBtn,
+    () => copyEmailBtn.dataset.email || "nithin.p.m2006@gmail.com",
+    "✓ copied!",
+    "failed"
+  );
 }
 
 function addTaskbarTab(id, cfg, iconSrc) {
@@ -692,9 +840,6 @@ export function focusWindow(id) {
   if (!win) return;
 
   win.style.zIndex = ++topZIndex;
-  if (containerEl && win.parentElement === containerEl && containerEl.lastElementChild !== win) {
-    containerEl.appendChild(win);
-  }
 
   // Toggle active class on all windows
   openWindows.forEach((w) => w.classList.remove("is-active"));
@@ -748,19 +893,22 @@ export function closeWindow(id) {
   }
 }
 
-function focusNextTopWindow() {
+function getTopVisibleWindowId() {
   let highest = null;
   let maxZ = -1;
   openWindows.forEach((w, id) => {
-    if (!w.classList.contains("is-minimized")) {
-      const z = parseInt(w.style.zIndex, 10) || 0;
-      if (z > maxZ) {
-        maxZ = z;
-        highest = id;
-      }
+    if (w.classList.contains("is-minimized")) return;
+    const z = parseInt(w.style.zIndex, 10) || 0;
+    if (z > maxZ) {
+      maxZ = z;
+      highest = id;
     }
   });
+  return highest;
+}
 
+function focusNextTopWindow() {
+  const highest = getTopVisibleWindowId();
   if (highest) {
     focusWindow(highest);
   } else {
@@ -769,93 +917,41 @@ function focusNextTopWindow() {
 }
 
 function closeTopWindow() {
-  let highest = null;
-  let maxZ = -1;
-  openWindows.forEach((w, id) => {
-    const z = parseInt(w.style.zIndex, 10) || 0;
-    if (z > maxZ) {
-      maxZ = z;
-      highest = id;
-    }
-  });
+  const highest = getTopVisibleWindowId();
   if (highest) closeWindow(highest);
 }
 
-// Master-detail interactive handler for Projects Window
-const PROJECTS_DATA = {
-  gocdc: {
-    title: "GOCDC · HIGH-THROUGHPUT CDC ENGINE",
-    status: "SHIPPED",
-    statusColor: "green",
-    shot: "assets/shots/gocdc.png",
-    desc: "A change data capture engine written in Go. Reads the PostgreSQL write-ahead log directly via the pgoutput logical replication plugin, decodes row-level insert/update/delete events, and streams them into Kafka topics with sub-150ms replication lag. Built to understand how production pipelines handle crash recovery and backpressure.",
-    metrics: [
-      { val: "1,400 ev/s", lbl: "THROUGHPUT" },
-      { val: "<150ms", lbl: "SYNC LAG" },
-      { val: "0", lbl: "LOST EVENTS" }
-    ],
-    stack: ["Go (Golang)", "PostgreSQL WAL", "Kafka", "Docker"],
-    links: [
-      { label: "Source Code ↗", href: "https://github.com/Nithin0306/gocdc" }
-    ]
-  },
-  archivist: {
-    title: "ARCHIVIST · AI PR REVIEWER",
-    status: "ACTIVE",
-    statusColor: "green",
-    shot: "assets/shots/archivist.png",
-    desc: "A GitHub Action that catches architectural drift before merge. When a pull request is opened, Archivist parses the diff, queries the repo ADRs using LangGraph, checks whether the change violates team conventions (or leaks secrets), and posts inline review comments within 60 seconds.",
-    metrics: [
-      { val: "<60s", lbl: "FEEDBACK" },
-      { val: "100%", lbl: "ADR REVIEWS" },
-      { val: "0", lbl: "SECRET LEAKS" }
-    ],
-    stack: ["Python", "LangGraph", "GitHub Actions", "OpenAI API"],
-    links: [
-      { label: "Source Code ↗", href: "https://github.com/Nithin0306/archivist" }
-    ]
-  },
-  dayta: {
-    title: "DAYTA · AI DOCUMENT ASSISTANT",
-    status: "LIVE",
-    statusColor: "gold",
-    shot: "assets/shots/dayta.png",
-    desc: "A retrieval-augmented generation app that indexes documents into Pinecone, performs hybrid search, and answers questions with direct citations. Built with conversational memory so follow-up questions stay in context.",
-    metrics: [
-      { val: "<1s", lbl: "QUERY TIME" },
-      { val: "Pinecone", lbl: "VECTOR DATABASE" },
-      { val: "100%", lbl: "SOURCED CITATIONS" }
-    ],
-    stack: ["FastAPI", "Pinecone", "LangChain", "React"],
-    links: [
-      { label: "Source Code ↗", href: "https://github.com/Nithin0306/dayta" }
-    ]
-  },
-  skillup: {
-    title: "SKILLUP · CAREER PATH NAVIGATOR",
-    status: "AWARDED",
-    statusColor: "gold",
-    shot: "assets/shots/skillup.png",
-    desc: "Parses job descriptions, compares required skills against what you already know, and generates a sequenced learning path. Won 2nd place out of 30+ teams at Hack101.",
-    metrics: [
-      { val: "2ND", lbl: "HACK101 RUNNER-UP" },
-      { val: "30+", lbl: "COMPETING TEAMS" },
-      { val: "36H", lbl: "HACKATHON SPRINT" }
-    ],
-    stack: ["TypeScript", "Next.js", "Gemini API", "Tailwind CSS"],
-    links: [
-      { label: "Source Code ↗", href: "https://github.com/Nithin0306/skillup" }
-    ]
-  }
-};
+// Master-detail interactive handler for Projects Window (sourced from PROFILE / data/portfolio.json)
+function getProjectsMap() {
+  const list = Array.isArray(PROFILE.projects) ? PROFILE.projects : [];
+  const map = {};
+  list.forEach((p) => {
+    const links = [];
+    if (p.links?.github) links.push({ label: "Source Code ↗", href: p.links.github });
+    if (p.links?.live) links.push({ label: "Live Demo ↗", href: p.links.live });
+    map[p.id] = {
+      title: p.tagline ? `${p.title.toUpperCase()} · ${p.tagline.toUpperCase()}` : p.title.toUpperCase(),
+      status: (p.status || "SHIPPED").toUpperCase(),
+      shot: p.shot,
+      desc: p.overview || "",
+      metrics: Array.isArray(p.metrics) ? p.metrics : [],
+      stack: Array.isArray(p.stack) ? p.stack : [],
+      links
+    };
+  });
+  return map;
+}
 
 function initProjectsMasterDetail(win) {
   const cards = win.querySelectorAll(".proj-card");
   const detailPane = win.querySelector("#projectDetailPane");
   if (!cards.length || !detailPane) return;
 
+  const projectsMap = getProjectsMap();
+
   const renderProjectDetail = (projId) => {
-    const data = PROJECTS_DATA[projId] || PROJECTS_DATA.gocdc;
+    const data = projectsMap[projId] || projectsMap.gocdc || Object.values(projectsMap)[0];
+    if (!data) return;
 
     cards.forEach((c) => {
       const active = c.dataset.proj === projId;

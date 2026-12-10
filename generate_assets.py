@@ -249,7 +249,7 @@ BT
 0 -24 Td
 (EDUCATION: Amrita Vishwa Vidyapeetham, Coimbatore | Aug 2024 - May 2028) Tj
 0 -14 Td
-(B.Tech in Computer Science and Engineering | CGPA: 8.85 / 10) Tj
+(B.Tech in Computer Science and Engineering | CGPA: 8.76 / 10) Tj
 0 -22 Td
 (EXPERIENCE:) Tj
 0 -14 Td

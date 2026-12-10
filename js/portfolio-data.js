@@ -62,7 +62,7 @@ export const PROFILE = {
     location: "Coimbatore, Tamil Nadu",
     degree: "B.Tech in Computer Science and Engineering",
     period: "Aug 2024 – May 2028",
-    cgpa: "8.85 / 10",
+    cgpa: "8.76 / 10",
   },
 
   // Work & Club Experience
@@ -90,112 +90,96 @@ export const PROFILE = {
     },
   ],
 
-  // 4 Featured Level Projects
+  // 4 Featured Level Projects (mirrors data/portfolio.json as offline fallback)
   projects: [
     {
-      id: "dayta",
+      id: "gocdc",
       level: "1",
-      title: "Dayta",
-      tagline: "Academic Document Ingestion & RAG Assistant",
-      status: "Live",
-      badge: "Gemini + Pinecone",
-      shot: "assets/shots/dayta.png",
-      theme: "study", // study / knowledge ingestion
+      title: "GoCDC",
+      tagline: "Event-Driven CDC Pipeline",
+      role: "Solo Developer",
+      status: "Shipped",
+      badge: "1,400 ev/s",
+      shot: "assets/shots/gocdc.png",
+      theme: "water",
       overview:
-        "Processes multi-page academic schedules and course syllabi, generating high-density vector embeddings stored in Pinecone for rapid semantic search and conversational schedule querying.",
-      highlights: [
-        "Engineered an automated document ingestion pipeline converting multi-page academic schedules into high-density vector embeddings.",
-        "Implemented conversational guardrails with windowed session memory, confining responses strictly to official university data to eliminate hallucinations.",
-        "Built a lightweight, modular backend architecture utilizing FastAPI and asynchronous pipeline execution for sub-second query turnaround.",
+        "Most apps keep asking their database what changed. GoCDC listens to PostgreSQL's write-ahead log instead and streams every change to a Kafka-compatible broker (Redpanda) at 1,400 events a second. Changes fan out to Redis and MongoDB with under 150 ms of lag, and zero events were lost in a 500-concurrent-transaction benchmark.",
+      metrics: [
+        { val: "1,400", lbl: "EVENTS / SEC" },
+        { val: "<150ms", lbl: "REPLICATION LAG" },
+        { val: "0", lbl: "LOST IN BENCHMARK" }
       ],
-      stack: [
-        "React (Vite)",
-        "TypeScript",
-        "FastAPI",
-        "Pinecone",
-        "Google Gemini API",
-      ],
+      stack: ["Go", "PostgreSQL WAL", "Kafka / Redpanda", "Redis", "MongoDB", "Docker"],
       links: {
-        live: "https://dayta.example.com",
-        github: "https://github.com/Nithin0306/dayta",
-      },
+        github: "https://github.com/Nithin0306/gocdc"
+      }
     },
     {
       id: "archivist",
       level: "2",
       title: "Archivist",
       tagline: "Autonomous ADR Enforcement Agent",
-      status: "GitHub",
-      badge: "LangGraph + MCP",
+      role: "Solo Developer",
+      status: "Active",
+      badge: "<60s review",
       shot: "assets/shots/archivist.png",
-      theme: "cinema", // agent graph inspection
+      theme: "cinema",
       overview:
-        "An autonomous GitHub Action utilizing LangGraph and Model Context Protocol (MCP) to dynamically parse pull request diffs, achieving 100% automated enforcement of Architecture Decision Records (ADRs).",
-      highlights: [
-        "Engineered an autonomous GitHub Action using LangGraph and MCP to dynamically parse PR diffs and enforce ADR compliance.",
-        "Enforced CI/CD governance via GitHub API, catching and blocking injected violations such as client-side secret leaks during pipeline simulations.",
-        "Reduced architectural review feedback loop from hours of manual inspection to under 60 seconds with a secure webhook-driven override command.",
+        "Teams agree on architecture rules, then forget them in code review. Archivist is a GitHub Action that reads each pull request with a LangGraph agent and checks it against the team's Architecture Decision Records. In simulations it blocked injected violations like client-side secret leaks, and cut feedback from hours to under 60 seconds.",
+      metrics: [
+        { val: "<60s", lbl: "REVIEW FEEDBACK" },
+        { val: "100%", lbl: "ADRS ENFORCED" },
+        { val: "Blocks", lbl: "SECRET LEAKS" }
       ],
-      stack: [
-        "Python",
-        "LangGraph",
-        "GitHub Actions",
-        "LLMs",
-        "Model Context Protocol (MCP)",
-      ],
+      stack: ["Python", "LangGraph", "Model Context Protocol (MCP)", "GitHub Actions", "LLMs"],
       links: {
-        github: "https://github.com/Nithin0306/archivist",
-      },
+        github: "https://github.com/Nithin0306/archivist"
+      }
     },
     {
-      id: "gocdc",
+      id: "dayta",
       level: "3",
-      title: "GoCDC",
-      tagline: "High-Throughput Event-Driven CDC Pipeline",
-      status: "GitHub",
-      badge: "1,400 events/sec",
-      shot: "assets/shots/gocdc.png",
-      theme: "water", // high-velocity data stream
+      title: "Dayta",
+      tagline: "AI Document & Academic Assistant",
+      role: "Full Stack Developer",
+      status: "Live",
+      badge: "Vector RAG",
+      shot: "assets/shots/dayta.png",
+      theme: "study",
       overview:
-        "A Go-based Change Data Capture (CDC) engine utilizing PostgreSQL WAL logical decoding to stream DML events to Redpanda and Kafka at 1,400 events/sec, completely eliminating database polling overhead.",
-      highlights: [
-        "Engineered a Go-based CDC engine streaming DML events to Redpanda at 1,400 events/sec utilizing PostgreSQL WAL logical decoding.",
-        "Architected a fault-tolerant polyglot persistence pipeline routing data from Postgres to Redis and MongoDB via Kafka with <150ms replication lag.",
-        "Containerized a 6-node microservice ecosystem using multi-stage Docker builds, reducing Go binary image sizes to 20MB.",
+        "Academic schedules are long PDFs nobody wants to search. Dayta reads them, stores the meaning in Pinecone, and answers questions in a chat that remembers the conversation. Guardrails keep every answer inside official university data, preventing hallucinations.",
+      metrics: [
+        { val: "RAG", lbl: "PINECONE SEARCH" },
+        { val: "Multi", lbl: "TURN MEMORY" },
+        { val: "Guarded", lbl: "OFFICIAL DATA ONLY" }
       ],
-      stack: [
-        "Go (Golang)",
-        "PostgreSQL",
-        "Apache Kafka",
-        "Redis",
-        "MongoDB",
-        "Docker",
-      ],
+      stack: ["React (Vite)", "TypeScript", "FastAPI", "Pinecone", "Gemini API"],
       links: {
-        github: "https://github.com/Nithin0306/gocdc",
-      },
+        github: "https://github.com/Nithin0306/dayta"
+      }
     },
     {
       id: "skillup",
       level: "4",
       title: "SkillUp",
       tagline: "AI-Powered Skill Gap Analyzer",
+      role: "Backend & AI Developer",
       status: "Awarded",
-      badge: "Hack101 · 2nd Place",
+      badge: "Hack101 · 2nd",
       shot: "assets/shots/skillup.png",
-      theme: "gap", // stepping block gap
+      theme: "gap",
       overview:
-        "An AI-powered workforce reskilling and resume analyzer that detects skill gaps against target roles and curates personalized project and course roadmaps.",
-      highlights: [
-        "Secured 2nd place out of 30+ teams at the Hack101 Hackathon.",
-        "Built automated parser extracting requirement matrices across 50+ technology domains.",
-        "Generates milestone-driven learning roadmaps with step-by-step project suggestions.",
+        "SkillUp reads a resume, compares it with a target role, and suggests the projects and courses that close the gaps. Built at Hack101 in a collaborative sprint and placed 2nd out of 30+ teams.",
+      metrics: [
+        { val: "2nd", lbl: "HACK101" },
+        { val: "30+", lbl: "TEAMS" },
+        { val: "Sprint", lbl: "BUILD TIME" }
       ],
-      stack: ["Python", "FastAPI", "NLP", "Machine Learning", "Vector Search"],
+      stack: ["FastAPI", "Python", "Vector Search", "NLP", "React"],
       links: {
-        github: "https://github.com/Nithin0306/SkillUp",
-      },
-    },
+        github: "https://github.com/Nithin0306/SkillUp"
+      }
+    }
   ],
 
   // Skills
@@ -255,16 +239,22 @@ export const PROFILE = {
   ],
 };
 
-export async function loadProfile() {
-  try {
-    const res = await fetch("data/portfolio.json?v=32");
-    if (res.ok) {
-      const data = await res.json();
-      Object.assign(PROFILE, data);
+let profileLoadPromise = null;
+
+export function loadProfile() {
+  if (!profileLoadPromise) {
+    profileLoadPromise = (async () => {
+      try {
+        const res = await fetch("data/portfolio.json?v=33");
+        if (res.ok) {
+          const data = await res.json();
+          Object.assign(PROFILE, data);
+        }
+      } catch (e) {
+        console.warn("Could not load portfolio.json, using built-in profile fallback.", e);
+      }
       return PROFILE;
-    }
-  } catch (e) {
-    console.warn("Could not load portfolio.json, using built-in profile fallback.", e);
+    })();
   }
-  return PROFILE;
+  return profileLoadPromise;
 }

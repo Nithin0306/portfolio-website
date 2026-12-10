@@ -853,6 +853,11 @@
   animation: startMenuPop 150ms ease-out forwards;
 }
 
+.quest-menu {
+  left: auto;
+  right: 12px;
+}
+
 @keyframes startMenuPop {
   0% { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }

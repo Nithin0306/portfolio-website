@@ -563,6 +563,7 @@
   height: 60px;
   image-rendering: pixelated;
   transition: left 0.7s linear;
+  cursor: pointer;
   z-index: 4;
 }
 
