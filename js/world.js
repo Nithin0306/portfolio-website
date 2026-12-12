@@ -1,11 +1,11 @@
-import { sprite, tile } from "./sprites.js?v=33";
-import { PROFILE, loadProfile } from "./portfolio-data.js?v=33";
-import { playBump, playPickup, playVictory, play1Up, playWarp, toggleSound, updateSoundButton } from "./audio.js?v=33";
+import { sprite, tile } from "./sprites.js?v=34";
+import { PROFILE, loadProfile } from "./portfolio-data.js?v=34";
+import { playBump, playPickup, playVictory, play1Up, playWarp, toggleSound, updateSoundButton } from "./audio.js?v=34";
 // openWindow is imported lazily to avoid circular dep (windows.js imports world.js)
 let _openWindow = null;
 async function getOpenWindow() {
   if (!_openWindow) {
-    const mod = await import("./windows.js?v=33");
+    const mod = await import("./windows.js?v=34");
     _openWindow = mod.openWindow;
   }
   return _openWindow;
@@ -234,91 +234,92 @@ export async function visit(id) {
   if (busy) return;
   busy = true;
 
-  const el = targetFor(id);
-  if (!el || !heroEl || !sceneEl) {
-    const ow = await getOpenWindow();
-    ow(id);
-    busy = false;
-    return;
-  }
+  try {
+    const el = targetFor(id);
+    if (!el || !heroEl || !sceneEl) {
+      const ow = await getOpenWindow();
+      await ow(id);
+      return;
+    }
 
-  // Check reduced motion preference or phone screen (Phase 12: Hero walk skipped on phone)
-  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isPhone = window.innerWidth <= 720;
+    // Check reduced motion preference or phone screen (Phase 12: Hero walk skipped on phone)
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isPhone = window.innerWidth <= 720;
 
-  if (prefersReduced || isPhone) {
+    if (prefersReduced || isPhone) {
+      if (el.classList.contains("block")) {
+        playBump();
+        el.classList.add("bump");
+        popItem(id, el.getBoundingClientRect());
+        markSeen(id, el);
+        // On mobile, Mario stays standing in the left, but cheers in place on block hit
+        if (!prefersReduced && heroEl) {
+          heroEl.className = "hero pose-jump";
+          heroEl.src = sprite("hero_jump", 5);
+          setTimeout(() => {
+            heroEl.className = "hero idle-breath";
+            heroEl.src = sprite("hero", 5);
+          }, 500);
+        }
+        setTimeout(() => el.classList.remove("bump"), 250);
+      } else {
+        markSeen(id, el);
+      }
+      await sleep(prefersReduced ? 50 : 150);
+      const ow = await getOpenWindow();
+      await ow(id, el.getBoundingClientRect());
+      return;
+    }
+
+    // Desktop/Laptop: pause continuous idle loop while Mario traverses to block and jumps
+    stopHeroIdleCycle();
+
+    const s = sceneEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const targetX = r.left + r.width / 2 - s.left - heroEl.offsetWidth / 2;
+    const currentX = heroEl.offsetLeft;
+    const dist = Math.abs(targetX - currentX);
+
+    // Walk
+    heroEl.className = "hero walk";
+    heroEl.src = sprite("hero", 5);
+    heroEl.style.left = `${targetX}px`;
+    await sleep(320 + dist * 0.7);
+    heroEl.className = "hero";
+
+    // Jump and bump if it's a question block
     if (el.classList.contains("block")) {
+      heroEl.className = "hero jump";
+      heroEl.src = sprite("hero_jump", 5);
+      await sleep(225); // peak of jump (strikes the bottom of the block)
+
       playBump();
       el.classList.add("bump");
-      popItem(id, el.getBoundingClientRect());
+      popItem(id, r);
       markSeen(id, el);
-      // On mobile, Mario stays standing in the left, but cheers in place on block hit
-      if (!prefersReduced && heroEl) {
-        heroEl.className = "hero pose-jump";
-        heroEl.src = sprite("hero_jump", 5);
-        setTimeout(() => {
-          heroEl.className = "hero idle-breath";
-          heroEl.src = sprite("hero", 5);
-        }, 500);
-      }
-      setTimeout(() => el.classList.remove("bump"), 250);
-    } else {
+
+      await sleep(225); // landing
+      heroEl.className = "hero";
+      heroEl.src = sprite("hero", 5);
+      el.classList.remove("bump");
+    } else if (id === "contact") {
       markSeen(id, el);
+      heroEl.className = "hero pose-cheer";
+      heroEl.src = sprite("hero_cheer", 5);
+      await sleep(500);
+      heroEl.className = "hero";
+      heroEl.src = sprite("hero", 5);
     }
-    await sleep(prefersReduced ? 50 : 350);
+
     const ow = await getOpenWindow();
-    ow(id, el.getBoundingClientRect());
+    await ow(id, el.getBoundingClientRect());
+    await sleep(250);
+
+    // Resume continuous idle poses from current position
+    startHeroIdleCycle();
+  } finally {
     busy = false;
-    return;
   }
-
-  // Desktop/Laptop: pause continuous idle loop while Mario traverses to block and jumps
-  stopHeroIdleCycle();
-
-  const s = sceneEl.getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  const targetX = r.left + r.width / 2 - s.left - heroEl.offsetWidth / 2;
-  const currentX = heroEl.offsetLeft;
-  const dist = Math.abs(targetX - currentX);
-
-  // Walk
-  heroEl.className = "hero walk";
-  heroEl.src = sprite("hero", 5);
-  heroEl.style.left = `${targetX}px`;
-  await sleep(320 + dist * 0.7);
-  heroEl.className = "hero";
-
-  // Jump and bump if it's a question block
-  if (el.classList.contains("block")) {
-    heroEl.className = "hero jump";
-    heroEl.src = sprite("hero_jump", 5);
-    await sleep(225); // peak of jump (strikes the bottom of the block)
-
-    playBump();
-    el.classList.add("bump");
-    popItem(id, r);
-    markSeen(id, el);
-
-    await sleep(225); // landing
-    heroEl.className = "hero";
-    heroEl.src = sprite("hero", 5);
-    el.classList.remove("bump");
-  } else if (id === "contact") {
-    markSeen(id, el);
-    heroEl.className = "hero pose-cheer";
-    heroEl.src = sprite("hero_cheer", 5);
-    await sleep(500);
-    heroEl.className = "hero";
-    heroEl.src = sprite("hero", 5);
-  }
-
-  const ow = await getOpenWindow();
-  ow(id, el.getBoundingClientRect());
-  await sleep(400);
-  busy = false;
-
-  // Resume continuous idle poses from current position
-  startHeroIdleCycle();
 }
 
 function triggerCastleToast() {

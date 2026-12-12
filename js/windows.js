@@ -1,9 +1,9 @@
 // Retro OS Window Manager: manages draggable, stackable windows over the Mario surface world
 
-import { sprite } from "./sprites.js?v=33";
-import { PROFILE, loadProfile } from "./portfolio-data.js?v=33";
-import { seen, updateScore, syncBlockSprites, startHeroIdleCycle, stopHeroIdleCycle } from "./world.js?v=33";
-import { playBump, playPickup, playWarp, isSoundEnabled, toggleSound, updateSoundButton } from "./audio.js?v=33";
+import { sprite } from "./sprites.js?v=34";
+import { PROFILE, loadProfile } from "./portfolio-data.js?v=34";
+import { seen, updateScore, syncBlockSprites, startHeroIdleCycle, stopHeroIdleCycle } from "./world.js?v=34";
+import { playBump, playPickup, playWarp, isSoundEnabled, toggleSound, updateSoundButton } from "./audio.js?v=34";
 
 const SECTION_CONFIG = {
   about: { title: "ABOUT-ME", icon: "bulb", color: "about" },
@@ -98,6 +98,8 @@ export function initWindows() {
   }
 
   // Track where pointerdown begins so drags/selections releasing outside a window don't minimize it
+  const OUTSIDE_MINIMIZE_IGNORE =
+    ".retro-window, .floor, #startMenu, #questMenu, .btn-sign, .chip, .block, .flag-btn, .castle, .hero, .sun";
   let pointerDownOutsideWindow = false;
   let popupWasOpenOnPointerDown = false;
 
@@ -105,9 +107,7 @@ export function initWindows() {
     popupWasOpenOnPointerDown =
       Boolean(startMenuEl && !startMenuEl.hidden) ||
       Boolean(questMenuEl && !questMenuEl.hidden);
-    pointerDownOutsideWindow = !e.target.closest(
-      ".retro-window, .floor, #startMenu, #questMenu, .btn-sign, .chip"
-    );
+    pointerDownOutsideWindow = !e.target.closest(OUTSIDE_MINIMIZE_IGNORE);
   });
 
   // Close menus on click outside, handle internal links, and minimize active window on outside click
@@ -131,11 +131,11 @@ export function initWindows() {
       return;
     }
 
-    // Click outside open window minimizes the active window (unless dismissing a popup menu)
+    // Click outside open window minimizes the active window (unless dismissing a popup menu or clicking a navigation trigger)
     if (
       pointerDownOutsideWindow &&
       !popupWasOpenOnPointerDown &&
-      !e.target.closest(".retro-window, .floor, #startMenu, #questMenu, .btn-sign, .chip")
+      !e.target.closest(OUTSIDE_MINIMIZE_IGNORE)
     ) {
       const topId = getTopVisibleWindowId();
       if (topId) minimizeWindow(topId);
@@ -323,7 +323,7 @@ export async function openWindow(id, originRect = null) {
   if (!html) {
     try {
       const [res] = await Promise.all([
-        fetch(`pages/${id}.html?v=33`),
+        fetch(`pages/${id}.html?v=34`),
         profileTask
       ]);
       if (res.ok) {
@@ -417,8 +417,8 @@ export async function openWindow(id, originRect = null) {
     win.style.setProperty("--win-top", `${desktopTop}px`);
   }
 
-  // Pop-out origin calculation from block
-  if (originRect) {
+  // Pop-out origin calculation from block (desktop only; mobile opens full-width immediately)
+  if (originRect && !isMobile) {
     const originX = Math.round(originRect.left + originRect.width / 2);
     const originY = Math.round(originRect.top + originRect.height / 2);
     win.style.setProperty("--origin-x", `${originX}px`);
@@ -839,6 +839,7 @@ export function focusWindow(id) {
   const win = openWindows.get(id);
   if (!win) return;
 
+  win.classList.remove("is-minimized");
   win.style.zIndex = ++topZIndex;
 
   // Toggle active class on all windows

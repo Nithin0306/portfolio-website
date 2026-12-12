@@ -1,8 +1,8 @@
 // Main Bootloader: initializes world, windows, router
 
-import { initWorld } from "./world.js?v=33";
-import { initWindows, openWindow } from "./windows.js?v=33";
-import { initRouter } from "./router.js?v=33";
+import { initWorld } from "./world.js?v=34";
+import { initWindows, openWindow } from "./windows.js?v=34";
+import { initRouter } from "./router.js?v=34";
 
 document.addEventListener("DOMContentLoaded", () => {
   // Boot sequence: world -> windows -> router
